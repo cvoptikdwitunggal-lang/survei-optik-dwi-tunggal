@@ -11,8 +11,8 @@
 body{margin:0;padding:20px;background:#f1f5f9;font-family:Arial;color:#263445}
 main{max-width:1100px;margin:25px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 4px 20px #0001}
 h1{color:#174b70}
-input,button,select{padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
-input,select{width:100%;margin:8px 0}
+input,button{padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
+input{width:100%;margin:8px 0}
 button{cursor:pointer;background:#176b9b;color:white;border:0;margin:5px 3px 5px 0}
 button:disabled{opacity:.5}
 .login{max-width:400px;margin:30px auto}
@@ -23,12 +23,14 @@ th{background:#174b70;color:white}
 img.signature{width:150px;height:auto}
 #status{margin:15px 0;font-weight:bold}
 .hidden{display:none}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0;padding:15px;background:#f1f5f9;border-radius:10px}
-.filters label{font-weight:bold}
+.filter-box{background:#f1f5f9;padding:18px;border-radius:12px;margin:20px 0}
+.filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.filter-grid label{font-weight:bold;font-size:14px}
+.filter-box button{margin-top:12px}
 .summary{line-height:1.8}
 @media(max-width:600px){
  main{padding:16px;margin:8px auto}
- .filters{grid-template-columns:1fr}
+ .filter-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -51,35 +53,26 @@ img.signature{width:150px;height:auto}
 
   <div class="summary">
     Total seluruh tanggapan: <b id="total">0</b><br>
-    Hasil sesuai filter: <b id="filteredTotal">0</b>
+    Tanggapan sesuai periode: <b id="filteredTotal">0</b>
   </div>
 
-  <div class="filters">
-    <div>
-      <label for="filterTahun">Pilih Tahun</label>
-      <select id="filterTahun">
-        <option value="all">Semua Tahun</option>
-      </select>
+  <div class="filter-box">
+    <h3>Filter Riwayat Survei</h3>
+
+    <div class="filter-grid">
+      <div>
+        <label for="tanggalAwal">Dari tanggal</label>
+        <input type="date" id="tanggalAwal">
+      </div>
+
+      <div>
+        <label for="tanggalAkhir">Sampai tanggal</label>
+        <input type="date" id="tanggalAkhir">
+      </div>
     </div>
 
-    <div>
-      <label for="filterBulan">Pilih Bulan</label>
-      <select id="filterBulan">
-        <option value="all">Semua Bulan</option>
-        <option value="01">Januari</option>
-        <option value="02">Februari</option>
-        <option value="03">Maret</option>
-        <option value="04">April</option>
-        <option value="05">Mei</option>
-        <option value="06">Juni</option>
-        <option value="07">Juli</option>
-        <option value="08">Agustus</option>
-        <option value="09">September</option>
-        <option value="10">Oktober</option>
-        <option value="11">November</option>
-        <option value="12">Desember</option>
-      </select>
-    </div>
+    <button id="terapkan">Terapkan Filter</button>
+    <button id="reset">Reset Filter</button>
   </div>
 
   <button id="refresh">Muat / Perbarui Data</button>
@@ -123,8 +116,24 @@ document.getElementById("loginBtn").onclick=async()=>{
 
 document.getElementById("refresh").onclick=loadData;
 
-document.getElementById("filterTahun").onchange=renderData;
-document.getElementById("filterBulan").onchange=renderData;
+document.getElementById("terapkan").onclick=()=>{
+  const awal=document.getElementById("tanggalAwal").value;
+  const akhir=document.getElementById("tanggalAkhir").value;
+
+  if(awal&&akhir&&awal>akhir){
+    status.textContent="Tanggal awal tidak boleh melewati tanggal akhir.";
+    return;
+  }
+
+  renderData();
+};
+
+document.getElementById("reset").onclick=()=>{
+  document.getElementById("tanggalAwal").value="";
+  document.getElementById("tanggalAkhir").value="";
+  renderData();
+  status.textContent="Filter sudah direset.";
+};
 
 document.getElementById("logout").onclick=async()=>{
   await db.auth.signOut();
@@ -140,30 +149,28 @@ async function loadData(){
   try{
     let hasilSemua=[];
     let awal=0;
-    const jumlahPerHalaman=1000;
+    const batas=1000;
 
     while(true){
       const {data,error}=await db.from("tanggapan")
         .select("*")
         .order("waktu",{ascending:false})
-        .range(awal,awal+jumlahPerHalaman-1);
+        .range(awal,awal+batas-1);
 
       if(error) throw error;
 
       hasilSemua=hasilSemua.concat(data||[]);
 
-      if(!data||data.length<jumlahPerHalaman) break;
+      if(!data||data.length<batas) break;
 
-      awal+=jumlahPerHalaman;
+      awal+=batas;
     }
 
     semuaData=hasilSemua;
 
     document.getElementById("total").textContent=semuaData.length;
 
-    isiPilihanTahun();
     renderData();
-
     status.textContent="Data berhasil dimuat.";
   }catch(error){
     status.textContent="Gagal memuat data: "+error.message;
@@ -172,53 +179,41 @@ async function loadData(){
   }
 }
 
-function tanggalBaris(row){
-  const nilai=String(row.tanggal||row.waktu||"");
-  return nilai.slice(0,10);
-}
+// Mengubah waktu menjadi tanggal kalender Indonesia.
+function tanggalIndonesia(waktu){
+  if(!waktu) return "";
 
-function isiPilihanTahun(){
-  const pilihan=document.getElementById("filterTahun");
-  const sebelumnya=pilihan.value;
+  const tanggal=new Date(waktu);
+  if(isNaN(tanggal.getTime())) return "";
 
-  const daftarTahun=[
-    ...new Set(
-      semuaData
-        .map(row=>tanggalBaris(row).slice(0,4))
-        .filter(tahun=>/^\d{4}$/.test(tahun))
-    )
-  ].sort((a,b)=>b.localeCompare(a));
+  const bagian=new Intl.DateTimeFormat("en-CA",{
+    timeZone:"Asia/Jakarta",
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit"
+  }).formatToParts(tanggal);
 
-  pilihan.innerHTML='<option value="all">Semua Tahun</option>';
-
-  daftarTahun.forEach(tahun=>{
-    const option=document.createElement("option");
-    option.value=tahun;
-    option.textContent=tahun;
-    pilihan.appendChild(option);
+  const nilai={};
+  bagian.forEach(item=>{
+    nilai[item.type]=item.value;
   });
 
-  if([...pilihan.options].some(o=>o.value===sebelumnya)){
-    pilihan.value=sebelumnya;
-  }else{
-    pilihan.value="all";
-  }
+  return `${nilai.year}-${nilai.month}-${nilai.day}`;
 }
 
 function renderData(){
-  const tahun=document.getElementById("filterTahun").value;
-  const bulan=document.getElementById("filterBulan").value;
+  const awal=document.getElementById("tanggalAwal").value;
+  const akhir=document.getElementById("tanggalAkhir").value;
 
   const hasil=semuaData.filter(row=>{
-    const tanggal=tanggalBaris(row);
+    const tanggal=tanggalIndonesia(row.waktu);
 
-    const cocokTahun=
-      tahun==="all"||tanggal.slice(0,4)===tahun;
+    if(!tanggal) return !awal&&!akhir;
 
-    const cocokBulan=
-      bulan==="all"||tanggal.slice(5,7)===bulan;
+    const setelahAwal=!awal||tanggal>=awal;
+    const sebelumAkhir=!akhir||tanggal<=akhir;
 
-    return cocokTahun&&cocokBulan;
+    return setelahAwal&&sebelumAkhir;
   });
 
   document.getElementById("filteredTotal").textContent=hasil.length;
@@ -237,7 +232,7 @@ function renderData(){
   </tr></thead><tbody>`;
 
   if(hasil.length===0){
-    html+='<tr><td colspan="9" style="text-align:center">Tidak ada data untuk pilihan ini.</td></tr>';
+    html+='<tr><td colspan="9" style="text-align:center">Tidak ada data pada periode ini.</td></tr>';
   }else{
     hasil.forEach(row=>{
       const tandaTangan=
