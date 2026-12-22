@@ -11,9 +11,9 @@
 body{margin:0;padding:20px;background:#f1f5f9;font-family:Arial;color:#263445}
 main{max-width:1100px;margin:25px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 4px 20px #0001}
 h1{color:#174b70}
-input,button{padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
-input{width:100%;margin:8px 0}
-button{cursor:pointer;background:#176b9b;color:white;border:0}
+input,button,select{padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
+input,select{width:100%;margin:8px 0}
+button{cursor:pointer;background:#176b9b;color:white;border:0;margin:5px 3px 5px 0}
 button:disabled{opacity:.5}
 .login{max-width:400px;margin:30px auto}
 #hasil{overflow-x:auto;margin-top:20px}
@@ -23,6 +23,13 @@ th{background:#174b70;color:white}
 img.signature{width:150px;height:auto}
 #status{margin:15px 0;font-weight:bold}
 .hidden{display:none}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0;padding:15px;background:#f1f5f9;border-radius:10px}
+.filters label{font-weight:bold}
+.summary{line-height:1.8}
+@media(max-width:600px){
+ main{padding:16px;margin:8px auto}
+ .filters{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -41,9 +48,43 @@ img.signature{width:150px;height:auto}
 </div>
 
 <div id="dashboard" class="hidden">
-  <p>Total tanggapan: <b id="total">0</b></p>
+
+  <div class="summary">
+    Total seluruh tanggapan: <b id="total">0</b><br>
+    Hasil sesuai filter: <b id="filteredTotal">0</b>
+  </div>
+
+  <div class="filters">
+    <div>
+      <label for="filterTahun">Pilih Tahun</label>
+      <select id="filterTahun">
+        <option value="all">Semua Tahun</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="filterBulan">Pilih Bulan</label>
+      <select id="filterBulan">
+        <option value="all">Semua Bulan</option>
+        <option value="01">Januari</option>
+        <option value="02">Februari</option>
+        <option value="03">Maret</option>
+        <option value="04">April</option>
+        <option value="05">Mei</option>
+        <option value="06">Juni</option>
+        <option value="07">Juli</option>
+        <option value="08">Agustus</option>
+        <option value="09">September</option>
+        <option value="10">Oktober</option>
+        <option value="11">November</option>
+        <option value="12">Desember</option>
+      </select>
+    </div>
+  </div>
+
   <button id="refresh">Muat / Perbarui Data</button>
   <button id="logout">Keluar</button>
+
   <div id="status"></div>
   <div id="hasil"></div>
 </div>
@@ -58,15 +99,23 @@ const login=document.getElementById("login");
 const dashboard=document.getElementById("dashboard");
 const status=document.getElementById("status");
 
+let semuaData=[];
+
 document.getElementById("loginBtn").onclick=async()=>{
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
+
   status.textContent="Memeriksa akun...";
-  const {error}=await db.auth.signInWithPassword({email,password});
+
+  const {error}=await db.auth.signInWithPassword({
+    email,password
+  });
+
   if(error){
     status.textContent="Gagal masuk: "+error.message;
     return;
   }
+
   login.classList.add("hidden");
   dashboard.classList.remove("hidden");
   loadData();
@@ -74,56 +123,154 @@ document.getElementById("loginBtn").onclick=async()=>{
 
 document.getElementById("refresh").onclick=loadData;
 
+document.getElementById("filterTahun").onchange=renderData;
+document.getElementById("filterBulan").onchange=renderData;
+
 document.getElementById("logout").onclick=async()=>{
   await db.auth.signOut();
   dashboard.classList.add("hidden");
   login.classList.remove("hidden");
+  document.getElementById("password").value="";
 };
 
 async function loadData(){
-  status.textContent="Memuat data...";
-  const {data,error}=await db.from("tanggapan")
-    .select("*").order("waktu",{ascending:false});
+  status.textContent="Memuat semua data...";
+  document.getElementById("refresh").disabled=true;
 
-  if(error){
-    status.textContent="Gagal memuat: "+error.message;
-    return;
+  try{
+    let hasilSemua=[];
+    let awal=0;
+    const jumlahPerHalaman=1000;
+
+    while(true){
+      const {data,error}=await db.from("tanggapan")
+        .select("*")
+        .order("waktu",{ascending:false})
+        .range(awal,awal+jumlahPerHalaman-1);
+
+      if(error) throw error;
+
+      hasilSemua=hasilSemua.concat(data||[]);
+
+      if(!data||data.length<jumlahPerHalaman) break;
+
+      awal+=jumlahPerHalaman;
+    }
+
+    semuaData=hasilSemua;
+
+    document.getElementById("total").textContent=semuaData.length;
+
+    isiPilihanTahun();
+    renderData();
+
+    status.textContent="Data berhasil dimuat.";
+  }catch(error){
+    status.textContent="Gagal memuat data: "+error.message;
+  }finally{
+    document.getElementById("refresh").disabled=false;
   }
+}
 
-  document.getElementById("total").textContent=data.length;
+function tanggalBaris(row){
+  const nilai=String(row.tanggal||row.waktu||"");
+  return nilai.slice(0,10);
+}
+
+function isiPilihanTahun(){
+  const pilihan=document.getElementById("filterTahun");
+  const sebelumnya=pilihan.value;
+
+  const daftarTahun=[
+    ...new Set(
+      semuaData
+        .map(row=>tanggalBaris(row).slice(0,4))
+        .filter(tahun=>/^\d{4}$/.test(tahun))
+    )
+  ].sort((a,b)=>b.localeCompare(a));
+
+  pilihan.innerHTML='<option value="all">Semua Tahun</option>';
+
+  daftarTahun.forEach(tahun=>{
+    const option=document.createElement("option");
+    option.value=tahun;
+    option.textContent=tahun;
+    pilihan.appendChild(option);
+  });
+
+  if([...pilihan.options].some(o=>o.value===sebelumnya)){
+    pilihan.value=sebelumnya;
+  }else{
+    pilihan.value="all";
+  }
+}
+
+function renderData(){
+  const tahun=document.getElementById("filterTahun").value;
+  const bulan=document.getElementById("filterBulan").value;
+
+  const hasil=semuaData.filter(row=>{
+    const tanggal=tanggalBaris(row);
+
+    const cocokTahun=
+      tahun==="all"||tanggal.slice(0,4)===tahun;
+
+    const cocokBulan=
+      bulan==="all"||tanggal.slice(5,7)===bulan;
+
+    return cocokTahun&&cocokBulan;
+  });
+
+  document.getElementById("filteredTotal").textContent=hasil.length;
 
   let html=`<table>
   <thead><tr>
-  <th>Waktu</th><th>Nama</th><th>Tanggal</th>
-  <th>Penjaminan</th><th>Bingkai</th><th>Pelayanan</th>
-  <th>Rekomendasi</th><th>Saran</th><th>Tanda tangan</th>
+  <th>Waktu</th>
+  <th>Nama</th>
+  <th>Tanggal</th>
+  <th>Penjaminan</th>
+  <th>Bingkai</th>
+  <th>Pelayanan</th>
+  <th>Rekomendasi</th>
+  <th>Saran</th>
+  <th>Tanda tangan</th>
   </tr></thead><tbody>`;
 
-  data.forEach(row=>{
-    html+=`<tr>
-    <td>${safe(row.waktu)}</td>
-    <td>${safe(row.nama)}</td>
-    <td>${safe(row.tanggal)}</td>
-    <td>${safe(row.penjaminan)}</td>
-    <td>${safe(row.bingkai)}</td>
-    <td>${safe(row.pelayanan)}</td>
-    <td>${safe(row.rekomendasi)}</td>
-    <td>${safe(row.saran)}</td>
-    <td>${row.tanda_tangan && row.tanda_tangan.startsWith("data:image/")
-      ? `<img class="signature" src="${row.tanda_tangan}" alt="Tanda tangan">`
-      : "-"}</td>
-    </tr>`;
-  });
+  if(hasil.length===0){
+    html+='<tr><td colspan="9" style="text-align:center">Tidak ada data untuk pilihan ini.</td></tr>';
+  }else{
+    hasil.forEach(row=>{
+      const tandaTangan=
+        typeof row.tanda_tangan==="string"&&
+        row.tanda_tangan.startsWith("data:image/")
+        ? `<img class="signature" src="${row.tanda_tangan}" alt="Tanda tangan">`
+        : "-";
+
+      html+=`<tr>
+      <td>${safe(row.waktu)}</td>
+      <td>${safe(row.nama)}</td>
+      <td>${safe(row.tanggal)}</td>
+      <td>${safe(row.penjaminan)}</td>
+      <td>${safe(row.bingkai)}</td>
+      <td>${safe(row.pelayanan)}</td>
+      <td>${safe(row.rekomendasi)}</td>
+      <td>${safe(row.saran)}</td>
+      <td>${tandaTangan}</td>
+      </tr>`;
+    });
+  }
 
   html+="</tbody></table>";
   document.getElementById("hasil").innerHTML=html;
-  status.textContent="Data berhasil dimuat.";
 }
 
 function safe(value){
   return String(value??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",
-    '"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   }[c]));
 }
 </script>
