@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Survei - Optik Dwi Tunggal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#f1f5f9;font-family:Arial;color:#263445}
+main{max-width:1100px;margin:25px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 4px 20px #0001}
+h1{color:#174b70}
+input,button{padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
+input{width:100%;margin:8px 0}
+button{cursor:pointer;background:#176b9b;color:white;border:0}
+button:disabled{opacity:.5}
+.login{max-width:400px;margin:30px auto}
+#hasil{overflow-x:auto;margin-top:20px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:10px;border:1px solid #ddd;text-align:left}
+th{background:#174b70;color:white}
+img.signature{width:150px;height:auto}
+#status{margin:15px 0;font-weight:bold}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>OPTIK DWI TUNGGAL</h1>
+<h3>Admin Survei Kepuasan Pelanggan</h3>
+
+<div id="login" class="login">
+  <label>Email admin</label>
+  <input id="email" type="email"
+    value="cvoptikdwitunggal@gmail.com">
+  <label>Kata sandi</label>
+  <input id="password" type="password"
+    placeholder="Masukkan kata sandi admin">
+  <button id="loginBtn">Masuk Admin</button>
+</div>
+
+<div id="dashboard" class="hidden">
+  <p>Total tanggapan: <b id="total">0</b></p>
+  <button id="refresh">Muat / Perbarui Data</button>
+  <button id="logout">Keluar</button>
+  <div id="status"></div>
+  <div id="hasil"></div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL="https://milqcrcocvvauzfvoell.supabase.co";
+const SUPABASE_KEY="sb_publishable_l-ChN9bw1IO7vbzBtJ3Hyg_0ykUPa46";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const login=document.getElementById("login");
+const dashboard=document.getElementById("dashboard");
+const status=document.getElementById("status");
+
+document.getElementById("loginBtn").onclick=async()=>{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  status.textContent="Memeriksa akun...";
+  const {error}=await db.auth.signInWithPassword({email,password});
+  if(error){
+    status.textContent="Gagal masuk: "+error.message;
+    return;
+  }
+  login.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  loadData();
+};
+
+document.getElementById("refresh").onclick=loadData;
+
+document.getElementById("logout").onclick=async()=>{
+  await db.auth.signOut();
+  dashboard.classList.add("hidden");
+  login.classList.remove("hidden");
+};
+
+async function loadData(){
+  status.textContent="Memuat data...";
+  const {data,error}=await db.from("tanggapan")
+    .select("*").order("waktu",{ascending:false});
+
+  if(error){
+    status.textContent="Gagal memuat: "+error.message;
+    return;
+  }
+
+  document.getElementById("total").textContent=data.length;
+
+  let html=`<table>
+  <thead><tr>
+  <th>Waktu</th><th>Nama</th><th>Tanggal</th>
+  <th>Penjaminan</th><th>Bingkai</th><th>Pelayanan</th>
+  <th>Rekomendasi</th><th>Saran</th><th>Tanda tangan</th>
+  </tr></thead><tbody>`;
+
+  data.forEach(row=>{
+    html+=`<tr>
+    <td>${safe(row.waktu)}</td>
+    <td>${safe(row.nama)}</td>
+    <td>${safe(row.tanggal)}</td>
+    <td>${safe(row.penjaminan)}</td>
+    <td>${safe(row.bingkai)}</td>
+    <td>${safe(row.pelayanan)}</td>
+    <td>${safe(row.rekomendasi)}</td>
+    <td>${safe(row.saran)}</td>
+    <td>${row.tanda_tangan && row.tanda_tangan.startsWith("data:image/")
+      ? `<img class="signature" src="${row.tanda_tangan}" alt="Tanda tangan">`
+      : "-"}</td>
+    </tr>`;
+  });
+
+  html+="</tbody></table>";
+  document.getElementById("hasil").innerHTML=html;
+  status.textContent="Data berhasil dimuat.";
+}
+
+function safe(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+</script>
+</body>
+</html>
