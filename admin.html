@@ -3,271 +3,519 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin Survei - Optik Dwi Tunggal</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:20px;background:#f1f5f9;font-family:Arial;color:#263445}
-main{max-width:1100px;margin:25px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 4px 20px #0001}
-h1{color:#174b70}
-input,button{padding:12px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
-input{width:100%;margin:8px 0}
-button{cursor:pointer;background:#176b9b;color:white;border:0;margin:5px 3px 5px 0}
-button:disabled{opacity:.5}
-.login{max-width:400px;margin:30px auto}
-#hasil{overflow-x:auto;margin-top:20px}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:10px;border:1px solid #ddd;text-align:left}
-th{background:#174b70;color:white}
-img.signature{width:150px;height:auto}
-#status{margin:15px 0;font-weight:bold}
-.hidden{display:none}
-.filter-box{background:#f1f5f9;padding:18px;border-radius:12px;margin:20px 0}
-.filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-.filter-grid label{font-weight:bold;font-size:14px}
-.filter-box button{margin-top:12px}
-.summary{line-height:1.8}
-@media(max-width:600px){
- main{padding:16px;margin:8px auto}
- .filter-grid{grid-template-columns:1fr}
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f5f9;
+  margin: 0;
+  padding: 20px;
+  color: #222;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+h1 { color: #173b67; }
+
+.panel {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px #0000000d;
+}
+
+input, button {
+  padding: 11px;
+  border-radius: 7px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+  margin: 5px 3px;
+}
+
+button {
+  background: #174f86;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover { background: #10395f; }
+
+button.secondary { background: #687789; }
+
+#dashboard { display: none; }
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter label { font-size: 14px; }
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 15px 0;
+}
+
+.summary-card {
+  background: #eaf2fb;
+  padding: 15px;
+  border-radius: 10px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.summary-card strong {
+  display: block;
+  font-size: 25px;
+  color: #174f86;
+  margin-top: 7px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 15px;
+}
+
+.stat-card {
+  border: 1px solid #e2e6ec;
+  border-radius: 10px;
+  padding: 15px;
+  background: #fff;
+}
+
+.stat-card h3 {
+  color: #174f86;
+  margin-top: 0;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.stat-row:last-child { border-bottom: none; }
+
+.stat-count {
+  font-weight: bold;
+  color: #174f86;
+}
+
+.stat-total {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid #e5eaf0;
+  font-weight: bold;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+th, td {
+  border: 1px solid #ddd;
+  padding: 10px;
+  text-align: left;
+  font-size: 13px;
+}
+
+th {
+  background: #174f86;
+  color: white;
+}
+
+.signature {
+  max-width: 130px;
+  max-height: 70px;
+  object-fit: contain;
+}
+
+#status {
+  margin: 12px 0;
+  color: #555;
+  font-size: 14px;
+}
+
+@media(max-width:600px) {
+  body { padding: 10px; }
+  .panel { padding: 13px; }
 }
 </style>
 </head>
-<body>
-<main>
-<h1>OPTIK DWI TUNGGAL</h1>
-<h3>Admin Survei Kepuasan Pelanggan</h3>
 
-<div id="login" class="login">
-  <label>Email admin</label>
-  <input id="email" type="email"
-    value="cvoptikdwitunggal@gmail.com">
-  <label>Kata sandi</label>
-  <input id="password" type="password"
-    placeholder="Masukkan kata sandi admin">
-  <button id="loginBtn">Masuk Admin</button>
+<body>
+<div class="container">
+
+<h1>OPTIK DWI TUNGGAL</h1>
+<p>Admin Survei Kepuasan Pelanggan</p>
+
+<div id="loginBox" class="panel">
+  <h2>Masuk Admin</h2>
+  <input id="email" type="email" placeholder="Email admin" style="width:100%">
+  <input id="password" type="password" placeholder="Kata sandi" style="width:100%">
+  <button onclick="login()">Masuk</button>
+  <p id="loginStatus"></p>
 </div>
 
-<div id="dashboard" class="hidden">
+<div id="dashboard">
 
-  <div class="summary">
-    Total seluruh tanggapan: <b id="total">0</b><br>
-    Tanggapan sesuai periode: <b id="filteredTotal">0</b>
-  </div>
+  <div class="panel">
+    <div class="filter">
+      <label>Dari tanggal:
+        <input type="date" id="tanggalMulai">
+      </label>
 
-  <div class="filter-box">
-    <h3>Filter Riwayat Survei</h3>
+      <label>Sampai tanggal:
+        <input type="date" id="tanggalSelesai">
+      </label>
 
-    <div class="filter-grid">
-      <div>
-        <label for="tanggalAwal">Dari tanggal</label>
-        <input type="date" id="tanggalAwal">
-      </div>
-
-      <div>
-        <label for="tanggalAkhir">Sampai tanggal</label>
-        <input type="date" id="tanggalAkhir">
-      </div>
+      <button onclick="terapkanFilter()">Terapkan</button>
+      <button class="secondary" onclick="resetFilter()">Reset</button>
+      <button class="secondary" onclick="muatData()">Muat ulang</button>
+      <button class="secondary" onclick="logout()">Keluar</button>
     </div>
 
-    <button id="terapkan">Terapkan Filter</button>
-    <button id="reset">Reset Filter</button>
+    <p id="status">Memuat data...</p>
+
+    <div class="summary">
+      <div class="summary-card">
+        Total seluruh tanggapan
+        <strong id="totalSemua">0</strong>
+      </div>
+      <div class="summary-card">
+        Tanggapan sesuai filter
+        <strong id="totalFilter">0</strong>
+      </div>
+    </div>
   </div>
 
-  <button id="refresh">Muat / Perbarui Data</button>
-  <button id="logout">Keluar</button>
+  <div class="panel">
+    <h2>Statistik Kepuasan Pelanggan</h2>
+    <p>Jumlah jawaban untuk setiap pertanyaan, sesuai tanggal yang dipilih.</p>
+    <div id="statistik" class="stats-grid"></div>
+  </div>
 
-  <div id="status"></div>
-  <div id="hasil"></div>
+  <div class="panel">
+    <h2>Data Tanggapan Pelanggan</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Nama</th>
+            <th>Tanggal</th>
+            <th>Penjaminan</th>
+            <th>Bingkai</th>
+            <th>Pelayanan</th>
+            <th>Rekomendasi</th>
+            <th>Saran</th>
+            <th>Tanda Tangan</th>
+          </tr>
+        </thead>
+        <tbody id="dataTabel"></tbody>
+      </table>
+    </div>
+  </div>
+
 </div>
-</main>
+</div>
 
 <script>
-const SUPABASE_URL="https://milqcrcocvvauzfvoell.supabase.co";
-const SUPABASE_KEY="sb_publishable_l-ChN9bw1IO7vbzBtJ3Hyg_0ykUPa46";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL = "https://milqcrcocvvauzfvoell.supabase.co";
+const SUPABASE_KEY = "sb_publishable_l-ChN9bw1IO7vbzBtJ3Hyg_0ykUPa46";
 
-const login=document.getElementById("login");
-const dashboard=document.getElementById("dashboard");
-const status=document.getElementById("status");
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-let semuaData=[];
+let semuaData = [];
+let hasilFilter = [];
 
-document.getElementById("loginBtn").onclick=async()=>{
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
+function aman(teks) {
+  return String(teks ?? "").replace(/[&<>"']/g, function(huruf) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[huruf];
+  });
+}
 
-  status.textContent="Memeriksa akun...";
+function tanggalJakarta(waktu) {
+  if (!waktu) return "";
+  const bagian = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date(waktu));
 
-  const {error}=await db.auth.signInWithPassword({
-    email,password
+  const ambil = jenis => bagian.find(x => x.type === jenis)?.value || "";
+  return ambil("year") + "-" + ambil("month") + "-" + ambil("day");
+}
+
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const status = document.getElementById("loginStatus");
+
+  status.textContent = "Sedang masuk...";
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
   });
 
-  if(error){
-    status.textContent="Gagal masuk: "+error.message;
+  if (error) {
+    status.textContent = "Gagal masuk: " + error.message;
     return;
   }
 
-  login.classList.add("hidden");
-  dashboard.classList.remove("hidden");
-  loadData();
-};
+  status.textContent = "";
+  tampilDashboard();
+}
 
-document.getElementById("refresh").onclick=loadData;
-
-document.getElementById("terapkan").onclick=()=>{
-  const awal=document.getElementById("tanggalAwal").value;
-  const akhir=document.getElementById("tanggalAkhir").value;
-
-  if(awal&&akhir&&awal>akhir){
-    status.textContent="Tanggal awal tidak boleh melewati tanggal akhir.";
-    return;
-  }
-
-  renderData();
-};
-
-document.getElementById("reset").onclick=()=>{
-  document.getElementById("tanggalAwal").value="";
-  document.getElementById("tanggalAkhir").value="";
-  renderData();
-  status.textContent="Filter sudah direset.";
-};
-
-document.getElementById("logout").onclick=async()=>{
+async function logout() {
   await db.auth.signOut();
-  dashboard.classList.add("hidden");
-  login.classList.remove("hidden");
-  document.getElementById("password").value="";
-};
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("loginBox").style.display = "block";
+}
 
-async function loadData(){
-  status.textContent="Memuat semua data...";
-  document.getElementById("refresh").disabled=true;
+async function tampilDashboard() {
+  document.getElementById("loginBox").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  await muatData();
+}
 
-  try{
-    let hasilSemua=[];
-    let awal=0;
-    const batas=1000;
+async function muatData() {
+  const status = document.getElementById("status");
+  status.textContent = "Sedang memuat data...";
 
-    while(true){
-      const {data,error}=await db.from("tanggapan")
+  try {
+    let semua = [];
+    let mulai = 0;
+    const jumlahPerHalaman = 1000;
+
+    while (true) {
+      const { data, error } = await db
+        .from("tanggapan")
         .select("*")
-        .order("waktu",{ascending:false})
-        .range(awal,awal+batas-1);
+        .order("waktu", { ascending: false })
+        .range(mulai, mulai + jumlahPerHalaman - 1);
 
-      if(error) throw error;
+      if (error) throw error;
 
-      hasilSemua=hasilSemua.concat(data||[]);
+      semua = semua.concat(data || []);
 
-      if(!data||data.length<batas) break;
+      if (!data || data.length < jumlahPerHalaman) break;
 
-      awal+=batas;
+      mulai += jumlahPerHalaman;
     }
 
-    semuaData=hasilSemua;
+    semuaData = semua;
+    document.getElementById("totalSemua").textContent = semuaData.length;
 
-    document.getElementById("total").textContent=semuaData.length;
+    terapkanFilter();
+    status.textContent = "Data berhasil dimuat.";
 
-    renderData();
-    status.textContent="Data berhasil dimuat.";
-  }catch(error){
-    status.textContent="Gagal memuat data: "+error.message;
-  }finally{
-    document.getElementById("refresh").disabled=false;
+  } catch (error) {
+    status.textContent = "Gagal memuat data: " + error.message;
   }
 }
 
-// Mengubah waktu menjadi tanggal kalender Indonesia.
-function tanggalIndonesia(waktu){
-  if(!waktu) return "";
+function terapkanFilter() {
+  const dari = document.getElementById("tanggalMulai").value;
+  const sampai = document.getElementById("tanggalSelesai").value;
 
-  const tanggal=new Date(waktu);
-  if(isNaN(tanggal.getTime())) return "";
+  hasilFilter = semuaData.filter(row => {
+    const tanggal = tanggalJakarta(row.waktu);
 
-  const bagian=new Intl.DateTimeFormat("en-CA",{
-    timeZone:"Asia/Jakarta",
-    year:"numeric",
-    month:"2-digit",
-    day:"2-digit"
-  }).formatToParts(tanggal);
+    if (dari && tanggal < dari) return false;
+    if (sampai && tanggal > sampai) return false;
 
-  const nilai={};
-  bagian.forEach(item=>{
-    nilai[item.type]=item.value;
+    return true;
   });
 
-  return `${nilai.year}-${nilai.month}-${nilai.day}`;
+  renderSemua();
 }
 
-function renderData(){
-  const awal=document.getElementById("tanggalAwal").value;
-  const akhir=document.getElementById("tanggalAkhir").value;
+function resetFilter() {
+  document.getElementById("tanggalMulai").value = "";
+  document.getElementById("tanggalSelesai").value = "";
+  terapkanFilter();
+}
 
-  const hasil=semuaData.filter(row=>{
-    const tanggal=tanggalIndonesia(row.waktu);
+function renderSemua() {
+  document.getElementById("totalFilter").textContent = hasilFilter.length;
+  renderStatistik(hasilFilter);
+  renderTabel(hasilFilter);
+}
 
-    if(!tanggal) return !awal&&!akhir;
+function renderStatistik(data) {
+  const pertanyaan = [
+    { nama: "Penjaminan", kolom: "penjaminan" },
+    { nama: "Bingkai", kolom: "bingkai" },
+    { nama: "Pelayanan", kolom: "pelayanan" }
+  ];
 
-    const setelahAwal=!awal||tanggal>=awal;
-    const sebelumAkhir=!akhir||tanggal<=akhir;
+  const kategoriUtama = [
+    "Sangat puas",
+    "Puas",
+    "Cukup puas",
+    "Kurang puas",
+    "Tidak puas"
+  ];
 
-    return setelahAwal&&sebelumAkhir;
-  });
+  let html = "";
 
-  document.getElementById("filteredTotal").textContent=hasil.length;
+  pertanyaan.forEach(item => {
+    const jawaban = data.map(row =>
+      String(row[item.kolom] || "").trim()
+    );
 
-  let html=`<table>
-  <thead><tr>
-  <th>Waktu</th>
-  <th>Nama</th>
-  <th>Tanggal</th>
-  <th>Penjaminan</th>
-  <th>Bingkai</th>
-  <th>Pelayanan</th>
-  <th>Rekomendasi</th>
-  <th>Saran</th>
-  <th>Tanda tangan</th>
-  </tr></thead><tbody>`;
+    const kategoriTambahan = [...new Set(
+      jawaban.filter(nilai =>
+        nilai &&
+        !kategoriUtama.some(k =>
+          k.toLowerCase() === nilai.toLowerCase()
+        )
+      )
+    )];
 
-  if(hasil.length===0){
-    html+='<tr><td colspan="9" style="text-align:center">Tidak ada data pada periode ini.</td></tr>';
-  }else{
-    hasil.forEach(row=>{
-      const tandaTangan=
-        typeof row.tanda_tangan==="string"&&
-        row.tanda_tangan.startsWith("data:image/")
-        ? `<img class="signature" src="${row.tanda_tangan}" alt="Tanda tangan">`
-        : "-";
+    const kategori = kategoriUtama.concat(kategoriTambahan);
 
-      html+=`<tr>
-      <td>${safe(row.waktu)}</td>
-      <td>${safe(row.nama)}</td>
-      <td>${safe(row.tanggal)}</td>
-      <td>${safe(row.penjaminan)}</td>
-      <td>${safe(row.bingkai)}</td>
-      <td>${safe(row.pelayanan)}</td>
-      <td>${safe(row.rekomendasi)}</td>
-      <td>${safe(row.saran)}</td>
-      <td>${tandaTangan}</td>
-      </tr>`;
+    html += `
+      <div class="stat-card">
+        <h3>${item.nama}</h3>
+    `;
+
+    kategori.forEach(label => {
+      const jumlah = jawaban.filter(nilai =>
+        nilai.toLowerCase() === label.toLowerCase()
+      ).length;
+
+      html += `
+        <div class="stat-row">
+          <span>${aman(label)}</span>
+          <span class="stat-count">${jumlah} orang</span>
+        </div>
+      `;
     });
+
+    const kosong = jawaban.filter(nilai => !nilai).length;
+
+    if (kosong > 0) {
+      html += `
+        <div class="stat-row">
+          <span>Tidak dijawab</span>
+          <span class="stat-count">${kosong} orang</span>
+        </div>
+      `;
+    }
+
+    html += `
+        <div class="stat-total">
+          Total: ${data.length} tanggapan
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById("statistik").innerHTML = html;
+}
+
+function renderTabel(data) {
+  const tbody = document.getElementById("dataTabel");
+
+  if (!data.length) {
+    tbody.innerHTML = `
+      <tr><td colspan="9" style="text-align:center">
+        Belum ada data pada tanggal tersebut.
+      </td></tr>
+    `;
+    return;
   }
 
-  html+="</tbody></table>";
-  document.getElementById("hasil").innerHTML=html;
+  tbody.innerHTML = data.map(row => {
+    const waktu = row.waktu
+      ? new Date(row.waktu).toLocaleString("id-ID", {
+          timeZone: "Asia/Jakarta"
+        })
+      : "";
+
+    let tandaTangan = "-";
+
+    if (
+      row.tanda_tangan &&
+      String(row.tanda_tangan).startsWith("data:image/")
+    ) {
+      tandaTangan = `
+        <img class="signature"
+          src="${aman(row.tanda_tangan)}"
+          alt="Tanda tangan">
+      `;
+    }
+
+    return `
+      <tr>
+        <td>${aman(waktu)}</td>
+        <td>${aman(row.nama)}</td>
+        <td>${aman(row.tanggal)}</td>
+        <td>${aman(row.penjaminan)}</td>
+        <td>${aman(row.bingkai)}</td>
+        <td>${aman(row.pelayanan)}</td>
+        <td>${aman(row.rekomendasi)}</td>
+        <td>${aman(row.saran)}</td>
+        <td>${tandaTangan}</td>
+      </tr>
+    `;
+  }).join("");
 }
 
-function safe(value){
-  return String(value??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  }[c]));
+async function cekSesi() {
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    tampilDashboard();
+  }
 }
+
+cekSesi();
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    document.getElementById("dashboard").style.display = "none";
+    document.getElementById("loginBox").style.display = "block";
+  }
+});
 </script>
 </body>
 </html>
