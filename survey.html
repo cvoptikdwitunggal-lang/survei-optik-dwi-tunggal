@@ -1,109 +1,234 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Survei Kepuasan Pelanggan - Optik Dwi Tunggal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#202938}
-.wrap{max-width:680px;margin:28px auto;padding:16px}.card{background:#fff;border:1px solid #e4e9f0;border-radius:16px;padding:24px;margin-bottom:16px;box-shadow:0 3px 14px #1725540b}
-h1{font-size:25px;margin:0 0 8px;color:#173b67}p{line-height:1.5}.muted{color:#64748b;font-size:14px}
-label.q{display:block;font-weight:700;margin:18px 0 10px}.field{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
-.options{display:grid;gap:9px}.options label{font-weight:400;display:flex;gap:9px;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:9px}
-textarea{min-height:100px;resize:vertical}.sigbox{border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}
-canvas{display:block;width:100%;height:180px;touch-action:none}.sigactions{display:flex;justify-content:flex-end;padding:8px;background:#f8fafc}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#202938}
+.wrap{max-width:680px;margin:28px auto;padding:16px}
+.card{background:#fff;border:1px solid #e4e9f0;border-radius:16px;padding:24px;margin-bottom:16px;box-shadow:0 3px 14px #1725540b}
+h1{font-size:25px;margin:0 0 8px;color:#173b67}
+p{line-height:1.5}
+.muted{color:#64748b;font-size:14px}
+label.q{display:block;font-weight:700;margin:18px 0 10px}
+.field{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+.options{display:grid;gap:9px}
+.options label{font-weight:400;display:flex;gap:9px;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:9px}
+textarea{min-height:100px;resize:vertical}
+.sigbox{border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}
+canvas{display:block;width:100%;height:180px;touch-action:none}
+.sigactions{display:flex;justify-content:flex-end;padding:8px;background:#f8fafc}
 button{border:0;border-radius:9px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer}
-.clear{background:#e2e8f0;color:#334155}.submit{background:#1769aa;color:#fff;width:100%}
-#status{margin-top:12px;font-weight:700;text-align:center}.required{color:#dc2626}
+.clear{background:#e2e8f0;color:#334155}
+.submit{background:#1769aa;color:#fff;width:100%}
+.submit:disabled{opacity:.6;cursor:wait}
+#status{margin-top:12px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.required{color:#dc2626}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="card">
-    <h1>Survei Kepuasan Pelanggan</h1>
-    <p><strong>Optik Dwi Tunggal</strong></p>
-    <p class="muted">Mohon luangkan waktu sebentar untuk mengisi survei ini. Masukan Anda membantu kami meningkatkan pelayanan.</p>
-  </div>
-  <form id="surveyForm">
-    <div class="card">
-      <label class="q" for="nama">Nama (boleh dikosongkan)</label>
-      <input class="field" id="nama" name="nama" placeholder="Nama Anda">
-      <label class="q" for="tanggal">Tanggal kunjungan</label>
-      <input class="field" id="tanggal" name="tanggal" type="date">
-    </div>
-    <div class="card">
-      <label class="q">1. Bagaimana keramahan pelayanan kami? <span class="required">*</span></label>
-      <div class="options">
-        <label><input type="radio" name="keramahan" value="Sangat puas" required> Sangat puas</label>
-        <label><input type="radio" name="keramahan" value="Puas"> Puas</label>
-        <label><input type="radio" name="keramahan" value="Cukup"> Cukup</label>
-        <label><input type="radio" name="keramahan" value="Kurang puas"> Kurang puas</label>
-      </div>
-      <label class="q">2. Bagaimana kualitas produk/kacamata yang ditawarkan? <span class="required">*</span></label>
-      <div class="options">
-        <label><input type="radio" name="produk" value="Sangat puas" required> Sangat puas</label>
-        <label><input type="radio" name="produk" value="Puas"> Puas</label>
-        <label><input type="radio" name="produk" value="Cukup"> Cukup</label>
-        <label><input type="radio" name="produk" value="Kurang puas"> Kurang puas</label>
-      </div>
-      <label class="q">3. Bagaimana kenyamanan dan kebersihan tempat kami? <span class="required">*</span></label>
-      <div class="options">
-        <label><input type="radio" name="kenyamanan" value="Sangat puas" required> Sangat puas</label>
-        <label><input type="radio" name="kenyamanan" value="Puas"> Puas</label>
-        <label><input type="radio" name="kenyamanan" value="Cukup"> Cukup</label>
-        <label><input type="radio" name="kenyamanan" value="Kurang puas"> Kurang puas</label>
-      </div>
-      <label class="q">4. Apakah Anda akan merekomendasikan Optik Dwi Tunggal kepada orang lain? <span class="required">*</span></label>
-      <div class="options">
-        <label><input type="radio" name="rekomendasi" value="Ya" required> Ya</label>
-        <label><input type="radio" name="rekomendasi" value="Mungkin"> Mungkin</label>
-        <label><input type="radio" name="rekomendasi" value="Tidak"> Tidak</label>
-      </div>
-      <label class="q" for="saran">5. Kritik atau saran (opsional)</label>
-      <textarea class="field" id="saran" name="saran" placeholder="Tuliskan masukan Anda..."></textarea>
-    </div>
-    <div class="card">
-      <label class="q">Tanda tangan pelanggan <span class="required">*</span></label>
-      <p class="muted">Bubuhkan tanda tangan dengan jari atau mouse pada kotak di bawah ini.</p>
-      <div class="sigbox"><canvas id="signature"></canvas><div class="sigactions"><button type="button" class="clear" id="clearSig">Hapus tanda tangan</button></div></div>
-    </div>
-    <div class="card">
-      <button class="submit" id="sendBtn" type="submit">Kirim Survei</button>
-      <div id="status" role="status"></div>
-    </div>
-  </form>
+
+<div class="card">
+<h1>Survei Kepuasan Pelanggan</h1>
+<p><strong>Optik Dwi Tunggal</strong></p>
+<p class="muted">Mohon luangkan waktu sebentar untuk mengisi survei ini. Masukan Anda membantu kami meningkatkan pelayanan.</p>
 </div>
-<iframe name="submitFrame" id="submitFrame" style="display:none"></iframe>
+
+<form id="surveyForm">
+
+<div class="card">
+<label class="q" for="nama">Nama (boleh dikosongkan)</label>
+<input class="field" id="nama" name="nama" placeholder="Nama Anda">
+
+<label class="q" for="tanggal">Tanggal kunjungan</label>
+<input class="field" id="tanggal" name="tanggal" type="date">
+</div>
+
+<div class="card">
+
+<label class="q">1. Bagaimana keramahan pelayanan kami? <span class="required">*</span></label>
+<div class="options">
+<label><input type="radio" name="keramahan" value="Sangat puas" required> Sangat puas</label>
+<label><input type="radio" name="keramahan" value="Puas"> Puas</label>
+<label><input type="radio" name="keramahan" value="Cukup"> Cukup</label>
+<label><input type="radio" name="keramahan" value="Kurang puas"> Kurang puas</label>
+</div>
+
+<label class="q">2. Bagaimana kualitas produk/kacamata yang ditawarkan? <span class="required">*</span></label>
+<div class="options">
+<label><input type="radio" name="produk" value="Sangat puas" required> Sangat puas</label>
+<label><input type="radio" name="produk" value="Puas"> Puas</label>
+<label><input type="radio" name="produk" value="Cukup"> Cukup</label>
+<label><input type="radio" name="produk" value="Kurang puas"> Kurang puas</label>
+</div>
+
+<label class="q">3. Bagaimana kenyamanan dan kebersihan tempat kami? <span class="required">*</span></label>
+<div class="options">
+<label><input type="radio" name="kenyamanan" value="Sangat puas" required> Sangat puas</label>
+<label><input type="radio" name="kenyamanan" value="Puas"> Puas</label>
+<label><input type="radio" name="kenyamanan" value="Cukup"> Cukup</label>
+<label><input type="radio" name="kenyamanan" value="Kurang puas"> Kurang puas</label>
+</div>
+
+<label class="q">4. Apakah Anda akan merekomendasikan Optik Dwi Tunggal kepada orang lain? <span class="required">*</span></label>
+<div class="options">
+<label><input type="radio" name="rekomendasi" value="Ya" required> Ya</label>
+<label><input type="radio" name="rekomendasi" value="Mungkin"> Mungkin</label>
+<label><input type="radio" name="rekomendasi" value="Tidak"> Tidak</label>
+</div>
+
+<label class="q" for="saran">5. Kritik atau saran (opsional)</label>
+<textarea class="field" id="saran" name="saran" placeholder="Tuliskan masukan Anda..."></textarea>
+
+</div>
+
+<div class="card">
+<label class="q">Tanda tangan pelanggan <span class="required">*</span></label>
+<p class="muted">Bubuhkan tanda tangan dengan jari atau mouse pada kotak di bawah ini.</p>
+<div class="sigbox">
+<canvas id="signature"></canvas>
+<div class="sigactions">
+<button type="button" class="clear" id="clearSig">Hapus tanda tangan</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<button class="submit" id="sendBtn" type="submit">Kirim Survei</button>
+<div id="status" role="status"></div>
+</div>
+
+</form>
+</div>
+
 <script>
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwB6t0tSave1yIT-jnPWhV2cNlc8WsushCugYZJYPDdYZofI_S4s4UxWbfRFHaPg/exec";
-const canvas=document.getElementById('signature'),ctx=canvas.getContext('2d');
-let drawing=false,hasSignature=false;
-function resizeCanvas(){
- const ratio=Math.max(window.devicePixelRatio||1,1),rect=canvas.getBoundingClientRect();
- const old=hasSignature?canvas.toDataURL():null;
- canvas.width=rect.width*ratio;canvas.height=180*ratio;
- ctx.setTransform(ratio,0,0,ratio,0,0);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#172554';
- if(old){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,rect.width,180);img.src=old;}
+const db = supabase.createClient(
+  "https://milqcrcocvvauzfvoell.supabase.co",
+  "sb_publishable_l-ChN9bw1IO7vbzBtJ3Hyg_0ykUPa46"
+);
+
+const canvas = document.getElementById("signature");
+const ctx = canvas.getContext("2d");
+let drawing = false;
+let hasSignature = false;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+
+  canvas.width = rect.width * ratio;
+  canvas.height = 180 * ratio;
+
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#172554";
 }
-function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-canvas.addEventListener('pointerdown',e=>{drawing=true;canvas.setPointerCapture(e.pointerId);const p=point(e);ctx.beginPath();ctx.moveTo(p.x,p.y)});
-canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=point(e);ctx.lineTo(p.x,p.y);ctx.stroke();hasSignature=true});
-function stop(){drawing=false}canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
-document.getElementById('clearSig').addEventListener('click',()=>{ctx.clearRect(0,0,canvas.width,canvas.height);hasSignature=false});
-resizeCanvas();window.addEventListener('resize',resizeCanvas);
-document.getElementById('surveyForm').addEventListener('submit',e=>{
- e.preventDefault();
- if(!hasSignature){alert('Mohon bubuhkan tanda tangan terlebih dahulu.');return;}
- const form=e.currentTarget,btn=document.getElementById('sendBtn'),status=document.getElementById('status');
- const data={};new FormData(form).forEach((v,k)=>data[k]=v);
- data.tandaTangan=canvas.toDataURL('image/png');data.waktuKirim=new Date().toISOString();
- const frame=document.getElementById('submitFrame');
- const postForm=document.createElement('form');postForm.method='POST';postForm.action=SCRIPT_URL;postForm.target='submitFrame';
- const payload=document.createElement('input');payload.type='hidden';payload.name='payload';payload.value=JSON.stringify(data);postForm.appendChild(payload);
- document.body.appendChild(postForm);btn.disabled=true;btn.textContent='Mengirim...';status.textContent='Mengirim jawaban...';
- postForm.submit();postForm.remove();
- setTimeout(()=>{status.textContent='Permintaan pengiriman sudah dikirim. Terima kasih telah mengisi survei!';btn.textContent='Terkirim';form.reset();ctx.clearRect(0,0,canvas.width,canvas.height);hasSignature=false;},1800);
+
+function point(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+}
+
+canvas.addEventListener("pointerdown", e => {
+  drawing = true;
+  canvas.setPointerCapture(e.pointerId);
+  const p = point(e);
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x + 0.1, p.y + 0.1);
+  ctx.stroke();
+  hasSignature = true;
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!drawing) return;
+  const p = point(e);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  hasSignature = true;
+});
+
+function stopDrawing() {
+  drawing = false;
+}
+
+canvas.addEventListener("pointerup", stopDrawing);
+canvas.addEventListener("pointercancel", stopDrawing);
+
+document.getElementById("clearSig").addEventListener("click", () => {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hasSignature = false;
+});
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+document.getElementById("surveyForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const btn = document.getElementById("sendBtn");
+  const status = document.getElementById("status");
+
+  if (!hasSignature) {
+    alert("Mohon bubuhkan tanda tangan terlebih dahulu.");
+    return;
+  }
+
+  const formData = new FormData(form);
+
+  const data = {
+    waktu: new Date().toISOString(),
+    nama: formData.get("nama") || "",
+    tanggal: formData.get("tanggal") || null,
+
+    // Disesuaikan dengan kolom tabel Supabase yang tersedia
+    pelayanan: formData.get("keramahan"),
+    bingkai: formData.get("produk"),
+    penjaminan: formData.get("kenyamanan"),
+
+    rekomendasi: formData.get("rekomendasi"),
+    saran: formData.get("saran") || "",
+    tanda_tangan: canvas.toDataURL("image/png")
+  };
+
+  btn.disabled = true;
+  btn.textContent = "Mengirim...";
+  status.textContent = "Sedang menyimpan jawaban...";
+
+  try {
+    const { error } = await db
+      .from("tanggapan")
+      .insert([data]);
+
+    if (error) throw error;
+
+    status.textContent =
+      "Terima kasih! Survei berhasil dikirim.";
+
+    form.reset();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasSignature = false;
+
+  } catch (error) {
+    status.textContent =
+      "Gagal mengirim survei: " + error.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Kirim Survei";
+  }
 });
 </script>
+
 </body>
 </html>
