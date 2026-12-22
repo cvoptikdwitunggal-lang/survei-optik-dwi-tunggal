@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Survei Kepuasan Pelanggan - Optik Dwi Tunggal</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#202938}
@@ -30,6 +31,7 @@ button{border:0;border-radius:9px;padding:13px 18px;font-size:16px;font-weight:7
 .required{color:#dc2626}
 </style>
 </head>
+
 <body>
 <div class="wrap">
 
@@ -42,8 +44,8 @@ button{border:0;border-radius:9px;padding:13px 18px;font-size:16px;font-weight:7
 <form id="surveyForm">
 
 <div class="card">
-<label class="q" for="nama">Nama (boleh dikosongkan)</label>
-<input class="field" id="nama" name="nama" placeholder="Nama Anda">
+<label class="q" for="nama">Nama <span class="required">*</span></label>
+<input class="field" id="nama" name="nama" placeholder="Masukkan nama Anda" required>
 
 <label class="q" for="tanggal">Tanggal kunjungan</label>
 <input class="field" id="tanggal" name="tanggal" type="date">
@@ -123,7 +125,6 @@ function resizeCanvas() {
 
   canvas.width = rect.width * ratio;
   canvas.height = 180 * ratio;
-
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.lineWidth = 2.2;
   ctx.lineCap = "round";
@@ -180,19 +181,25 @@ document.getElementById("surveyForm").addEventListener("submit", async e => {
   const btn = document.getElementById("sendBtn");
   const status = document.getElementById("status");
 
+  const formData = new FormData(form);
+  const nama = String(formData.get("nama") || "").trim();
+
+  if (!nama) {
+    alert("Nama wajib diisi terlebih dahulu.");
+    document.getElementById("nama").focus();
+    return;
+  }
+
   if (!hasSignature) {
     alert("Mohon bubuhkan tanda tangan terlebih dahulu.");
     return;
   }
 
-  const formData = new FormData(form);
-
   const data = {
     waktu: new Date().toISOString(),
-    nama: formData.get("nama") || "",
+    nama: nama,
     tanggal: formData.get("tanggal") || null,
 
-    // Disesuaikan dengan kolom tabel Supabase yang tersedia
     pelayanan: formData.get("keramahan"),
     bingkai: formData.get("produk"),
     penjaminan: formData.get("kenyamanan"),
